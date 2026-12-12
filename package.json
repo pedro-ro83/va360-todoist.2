@@ -1,0 +1,15 @@
+{
+  "name": "todo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Aplicacion de tareas organizable por proyectos, colores, deadlines y prioridades. Vanilla JS + Vite.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10"
+  }
+}
