@@ -52,11 +52,11 @@ export function setFilter(filter) {
   persist();
 }
 
-export function addTask({ title, notes, deadline, priority }) {
+export function addTask({ title, notes, deadline, priority, assigneeId, createdBy }) {
   const trimmed = title.trim();
   if (!trimmed) return false;
   const projectId = state.selectedProjectId === "all" ? "inbox" : state.selectedProjectId;
-  state.tasks.push({
+  const newTask = {
     id: uid(),
     title: trimmed,
     notes: (notes || "").trim(),
@@ -65,9 +65,12 @@ export function addTask({ title, notes, deadline, priority }) {
     projectId,
     done: false,
     createdAt: Date.now(),
-  });
+    assigneeId: assigneeId || null,
+    createdBy: createdBy || null,
+  };
+  state.tasks.push(newTask);
   persist();
-  return true;
+  return newTask.id;
 }
 
 export function toggleTask(id) {
@@ -114,6 +117,10 @@ export function filteredTasks() {
       const d = daysUntil(t.deadline);
       return d !== null && d <= SOON_DAYS;
     });
+  }
+  else if (state.filter === "mine") {
+    const myId = state.currentUserId || "_virtual_me";
+    list = list.filter(t => t.assigneeId === myId);
   }
   list.sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;

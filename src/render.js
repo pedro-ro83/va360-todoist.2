@@ -10,17 +10,58 @@ import {
   updateTaskTitle,
   deleteTask,
 } from "./state.js";
+import {
+  teamList,
+  currentUserId,
+  userById,
+  userColor,
+  userInitial,
+  assignTask,
+  selfAssign,
+} from "./assignment.js";
 import { daysUntil, formatDeadline, priorityLabel, SOON_DAYS } from "./utils.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
 const titleTextEl = document.getElementById("titleText");
 const titleColorEl = document.getElementById("titleColor");
+const taskAssigneeInput = document.getElementById("taskAssignee");
+
+let openPopoverTaskId = null;
+
+export function closeAssigneePopover() {
+  if (openPopoverTaskId === null) return false;
+  openPopoverTaskId = null;
+  return true;
+}
 
 export function render() {
+  renderAssigneeSelect();
   renderProjects();
   renderHeader();
   renderTasks();
+}
+
+function renderAssigneeSelect() {
+  if (!taskAssigneeInput) return;
+  const previous = taskAssigneeInput.value;
+  taskAssigneeInput.innerHTML = "";
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "Sin asignar";
+  taskAssigneeInput.appendChild(none);
+  teamList().forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u.id;
+    opt.textContent = u.name;
+    taskAssigneeInput.appendChild(opt);
+  });
+  // Mantener la seleccion anterior si sigue siendo valida
+  if (previous && teamList().some(u => u.id === previous)) {
+    taskAssigneeInput.value = previous;
+  } else {
+    taskAssigneeInput.value = "";
+  }
 }
 
 function renderProjects() {
@@ -132,6 +173,7 @@ function renderTasks() {
           <span class="tag" style="color:${project.color};">* <span class="proj-name"></span></span>
           ${t.deadline ? `<span class="tag deadline ${deadlineClass}">${formatDeadline(t.deadline)}</span>` : ""}
           <span class="tag priority ${t.priority}">${priorityLabel(t.priority)}</span>
+          <span class="assignee-slot"></span>
         </div>
       </div>
       <div class="task-actions">
@@ -142,6 +184,8 @@ function renderTasks() {
     card.querySelector(".task-title").textContent = t.title;
     if (t.notes) card.querySelector(".task-notes").textContent = t.notes;
     card.querySelector(".proj-name").textContent = project.name;
+
+    renderAssigneeInCard(card.querySelector(".assignee-slot"), t);
 
     card.querySelector(".task-check").addEventListener("change", () => { toggleTask(t.id); render(); });
     const [editBtn, delBtn] = card.querySelectorAll(".icon-btn");
@@ -155,4 +199,105 @@ function renderTasks() {
 
     taskListEl.appendChild(card);
   });
+}
+
+function renderAssigneeInCard(slot, t) {
+  const wrap = document.createElement("span");
+  wrap.className = "assignee-wrap";
+
+  const assignedUser = userById(t.assigneeId);
+
+  if (assignedUser) {
+    const avatar = document.createElement("button");
+    avatar.type = "button";
+    avatar.className = "assignee-avatar";
+    avatar.style.background = userColor(assignedUser);
+    avatar.title = "Asignado a " + assignedUser.name;
+    avatar.textContent = userInitial(assignedUser);
+    avatar.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      togglePopover(t.id);
+    });
+    wrap.appendChild(avatar);
+  } else {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "assignee-chip tag";
+    chip.textContent = "Sin asignar";
+    chip.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      togglePopover(t.id);
+    });
+    wrap.appendChild(chip);
+
+    const selfBtn = document.createElement("button");
+    selfBtn.type = "button";
+    selfBtn.className = "assignee-chip tag self-assign";
+    selfBtn.textContent = "Asignarmela a mi";
+    selfBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (selfAssign(t.id)) {
+        openPopoverTaskId = null;
+        render();
+      }
+    });
+    wrap.appendChild(selfBtn);
+  }
+
+  if (openPopoverTaskId === t.id) {
+    wrap.appendChild(buildPopover(t));
+  }
+
+  slot.appendChild(wrap);
+}
+
+function buildPopover(t) {
+  const pop = document.createElement("div");
+  pop.className = "assignee-popover";
+
+  const myId = currentUserId();
+
+  const unassignBtn = document.createElement("button");
+  unassignBtn.type = "button";
+  unassignBtn.className = "assignee-popover-item" + (!t.assigneeId ? " active" : "");
+  unassignBtn.textContent = "Sin asignar";
+  unassignBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    assignTask(t.id, null);
+    openPopoverTaskId = null;
+    render();
+  });
+  pop.appendChild(unassignBtn);
+
+  teamList().forEach(u => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "assignee-popover-item" + (t.assigneeId === u.id ? " active" : "");
+
+    const dot = document.createElement("span");
+    dot.className = "assignee-popover-dot";
+    dot.style.background = userColor(u);
+    dot.textContent = userInitial(u);
+    item.appendChild(dot);
+
+    const label = document.createElement("span");
+    label.className = "assignee-popover-name";
+    label.textContent = u.name + (u.id === myId ? " (yo)" : "");
+    item.appendChild(label);
+
+    item.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      assignTask(t.id, u.id);
+      openPopoverTaskId = null;
+      render();
+    });
+    pop.appendChild(item);
+  });
+
+  return pop;
+}
+
+function togglePopover(taskId) {
+  openPopoverTaskId = openPopoverTaskId === taskId ? null : taskId;
+  render();
 }

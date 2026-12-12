@@ -21,6 +21,11 @@ export function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     if (!parsed.projects || !parsed.tasks) return defaultState();
+    // Migracion: campos de asignacion en tareas antiguas
+    parsed.tasks.forEach(t => {
+      if (!("assigneeId" in t)) t.assigneeId = null;
+      if (!("createdBy" in t)) t.createdBy = null;
+    });
     return parsed;
   } catch {
     return defaultState();
