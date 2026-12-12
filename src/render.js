@@ -11,6 +11,7 @@ import {
   deleteTask,
 } from "./state.js";
 import { daysUntil, formatDeadline, priorityLabel, SOON_DAYS } from "./utils.js";
+import { renderIcon } from "./icons.catalog.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
@@ -40,10 +41,10 @@ function renderProjects() {
     const count = state.tasks.filter(t => t.projectId === p.id && !t.done).length;
     const el = document.createElement("div");
     el.className = "project-item" + (state.selectedProjectId === p.id ? " active" : "");
+    el.style.setProperty("--proj-color", p.color);
     el.innerHTML = `
-      <input type="color" value="${p.color}" class="project-dot"
-        style="appearance:none; -webkit-appearance:none; background:${p.color}; border:none; padding:0; cursor:pointer;"
-        title="Cambiar color" />
+      <span class="project-icon-wrap" title="Cambiar color">${renderIcon(p.iconKey)}</span>
+      <input type="color" value="${p.color}" class="project-color-input" title="Cambiar color" />
       <div class="project-name"></div>
       <div class="project-count">${count}</div>
       <button class="project-menu" title="Mas opciones">...</button>
@@ -52,10 +53,16 @@ function renderProjects() {
 
     el.addEventListener("click", (e) => {
       if (e.target.tagName === "INPUT" || e.target.classList.contains("project-menu")) return;
+      if (e.target.closest(".project-icon-wrap")) return;
       selectProject(p.id);
       render();
     });
-    el.querySelector("input[type=color]").addEventListener("input", (e) => {
+    const colorInput = el.querySelector(".project-color-input");
+    el.querySelector(".project-icon-wrap").addEventListener("click", (e) => {
+      e.stopPropagation();
+      colorInput.click();
+    });
+    colorInput.addEventListener("input", (e) => {
       changeProjectColor(p.id, e.target.value);
       render();
     });

@@ -1,13 +1,14 @@
 import { uid } from "./utils.js";
+import { DEFAULT_ICON_KEY, ICONS } from "./icons.catalog.js";
 
 const STORAGE_KEY = "todo_app_state_v1";
 
 export function defaultState() {
   return {
     projects: [
-      { id: "inbox", name: "Bandeja de entrada", color: "#6366f1" },
-      { id: uid(), name: "Personal", color: "#16a34a" },
-      { id: uid(), name: "Trabajo", color: "#f59e0b" },
+      { id: "inbox", name: "Bandeja de entrada", color: "#6366f1", iconKey: "home" },
+      { id: uid(), name: "Personal", color: "#16a34a", iconKey: "heart" },
+      { id: uid(), name: "Trabajo", color: "#f59e0b", iconKey: "briefcase" },
     ],
     tasks: [],
     selectedProjectId: "all",
@@ -21,6 +22,10 @@ export function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     if (!parsed.projects || !parsed.tasks) return defaultState();
+    // Migracion: asegurar iconKey valido en todos los proyectos
+    parsed.projects.forEach(p => {
+      if (!p.iconKey || !(p.iconKey in ICONS)) p.iconKey = DEFAULT_ICON_KEY;
+    });
     return parsed;
   } catch {
     return defaultState();

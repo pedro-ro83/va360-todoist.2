@@ -16,15 +16,33 @@
   <div class="project-list" id="projectList"></div>
 
   <div class="add-project">
-    <input type="text" id="newProjectName" placeholder="Nuevo proyecto..." maxlength="30" />
-    <input type="color" id="newProjectColor" value="#4f46e5" title="Color" />
-    <button class="btn btn-icon" id="addProjectBtn" title="Anadir proyecto">+</button>
+    <button class="btn" id="openProjectDialogBtn" title="Anadir proyecto">+ Nuevo proyecto</button>
   </div>
 
   <div class="side-footer">
     <button class="btn" id="clearDoneBtn">Borrar completadas</button>
   </div>
 </aside>
+
+<dialog id="projectDialog" class="project-dialog">
+  <form method="dialog" class="project-dialog-form" id="projectDialogForm" autocomplete="off">
+    <h3 class="project-dialog-title">Nuevo proyecto</h3>
+
+    <label class="project-dialog-label" for="dlgProjectName">Nombre</label>
+    <input type="text" id="dlgProjectName" maxlength="30" placeholder="Mi proyecto" required />
+
+    <div class="project-dialog-label">Icono</div>
+    <div class="icon-grid" id="dlgIconGrid"></div>
+
+    <label class="project-dialog-label" for="dlgProjectColor">Color</label>
+    <input type="color" id="dlgProjectColor" value="#4f46e5" />
+
+    <div class="project-dialog-actions">
+      <button type="button" class="btn" id="dlgCancelBtn">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="dlgCreateBtn">Crear</button>
+    </div>
+  </form>
+</dialog>
 
 <main>
   <div class="main-head">

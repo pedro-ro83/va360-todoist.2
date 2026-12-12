@@ -1,5 +1,6 @@
 import { loadState, saveState } from "./storage.js";
 import { uid, daysUntil, SOON_DAYS } from "./utils.js";
+import { ICONS, DEFAULT_ICON_KEY } from "./icons.catalog.js";
 
 export const state = loadState();
 
@@ -11,12 +12,21 @@ export function projectById(id) {
   return state.projects.find(p => p.id === id) || { name: "-", color: "#888" };
 }
 
-export function addProject(name, color) {
+export function addProject(name, color, iconKey) {
   const trimmed = name.trim();
   if (!trimmed) return false;
-  state.projects.push({ id: uid(), name: trimmed, color });
+  const safeIcon = iconKey && (iconKey in ICONS) ? iconKey : DEFAULT_ICON_KEY;
+  state.projects.push({ id: uid(), name: trimmed, color, iconKey: safeIcon });
   persist();
   return true;
+}
+
+export function changeProjectIcon(id, iconKey) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  if (!(iconKey in ICONS)) return;
+  p.iconKey = iconKey;
+  persist();
 }
 
 export function renameProject(id, name) {
