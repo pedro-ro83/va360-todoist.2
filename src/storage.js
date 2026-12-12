@@ -21,6 +21,10 @@ export function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     if (!parsed.projects || !parsed.tasks) return defaultState();
+    // Migracion: asegurar que cada tarea tiene array de subtareas.
+    parsed.tasks.forEach(t => {
+      if (!Array.isArray(t.subtasks)) t.subtasks = [];
+    });
     return parsed;
   } catch {
     return defaultState();

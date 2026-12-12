@@ -11,6 +11,7 @@ import {
   deleteTask,
 } from "./state.js";
 import { daysUntil, formatDeadline, priorityLabel, SOON_DAYS } from "./utils.js";
+import { navigate } from "./router.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
@@ -142,6 +143,13 @@ function renderTasks() {
     card.querySelector(".task-title").textContent = t.title;
     if (t.notes) card.querySelector(".task-notes").textContent = t.notes;
     card.querySelector(".proj-name").textContent = project.name;
+
+    // Click sobre el cuerpo (no checkbox ni botones) abre el detalle.
+    const mainEl = card.querySelector(".task-main");
+    mainEl.classList.add("task-main-clickable");
+    mainEl.addEventListener("click", () => {
+      navigate("#/task/" + encodeURIComponent(t.id));
+    });
 
     card.querySelector(".task-check").addEventListener("change", () => { toggleTask(t.id); render(); });
     const [editBtn, delBtn] = card.querySelectorAll(".icon-btn");

@@ -65,6 +65,7 @@ export function addTask({ title, notes, deadline, priority }) {
     projectId,
     done: false,
     createdAt: Date.now(),
+    subtasks: [],
   });
   persist();
   return true;
@@ -86,8 +87,74 @@ export function updateTaskTitle(id, title) {
   persist();
 }
 
+export function updateTaskPriority(id, priority) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  if (!["low", "med", "high"].includes(priority)) return;
+  t.priority = priority;
+  persist();
+}
+
+export function updateTaskDeadline(id, deadline) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  t.deadline = deadline || null;
+  persist();
+}
+
+export function updateTaskNotes(id, notes) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  t.notes = (notes || "").trim();
+  persist();
+}
+
+export function getTaskById(id) {
+  return state.tasks.find(t => t.id === id) || null;
+}
+
 export function deleteTask(id) {
   state.tasks = state.tasks.filter(t => t.id !== id);
+  persist();
+}
+
+// --- Subtareas ---
+
+export function addSubtask(taskId, title) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t) return false;
+  const trimmed = (title || "").trim();
+  if (!trimmed) return false;
+  if (!Array.isArray(t.subtasks)) t.subtasks = [];
+  t.subtasks.push({ id: uid(), title: trimmed, done: false });
+  persist();
+  return true;
+}
+
+export function toggleSubtask(taskId, subId) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t || !Array.isArray(t.subtasks)) return;
+  const s = t.subtasks.find(x => x.id === subId);
+  if (!s) return;
+  s.done = !s.done;
+  persist();
+}
+
+export function updateSubtaskTitle(taskId, subId, title) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t || !Array.isArray(t.subtasks)) return;
+  const s = t.subtasks.find(x => x.id === subId);
+  if (!s) return;
+  const trimmed = (title || "").trim();
+  if (!trimmed) return;
+  s.title = trimmed;
+  persist();
+}
+
+export function removeSubtask(taskId, subId) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t || !Array.isArray(t.subtasks)) return;
+  t.subtasks = t.subtasks.filter(s => s.id !== subId);
   persist();
 }
 

@@ -346,6 +346,205 @@ main {
   text-align: center;
 }
 
+/* Vista de detalle de tarea */
+.task-detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.task-detail .back-btn {
+  align-self: flex-start;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.detail-title-wrap { display: flex; }
+.detail-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  cursor: text;
+  padding: 2px 6px;
+  border-radius: 8px;
+  word-break: break-word;
+  flex: 1;
+}
+.detail-title:hover { background: var(--surface-2); }
+.detail-title-input {
+  flex: 1;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  padding: 2px 6px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+}
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.detail-field label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+.detail-input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+}
+.detail-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.detail-readonly { color: var(--text-dim); }
+.detail-project-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.detail-field-wide { grid-column: 1 / -1; }
+.detail-notes {
+  resize: vertical;
+  min-height: 80px;
+}
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detail-section-title {
+  margin: 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+/* Subtareas */
+.subtask-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.subtask-list .subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.subtask-list .subtask-item.done .subtask-title {
+  text-decoration: line-through;
+  color: var(--text-dim);
+}
+.subtask-check {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  background: var(--surface);
+  position: relative;
+  flex-shrink: 0;
+}
+.subtask-check:checked { background: var(--success); border-color: var(--success); }
+.subtask-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px; top: 1px;
+  width: 4px; height: 8px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.subtask-title {
+  flex: 1;
+  font-size: 14px;
+  cursor: text;
+  word-break: break-word;
+}
+.subtask-edit-input {
+  flex: 1;
+  font-size: 14px;
+}
+.subtask-empty {
+  padding: 8px 10px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-style: italic;
+}
+.subtask-add {
+  display: flex;
+  gap: 8px;
+}
+.subtask-add .detail-input { flex: 1; }
+
+.comments-placeholder {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.detail-danger {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.btn-danger {
+  background: var(--surface-2);
+  color: var(--danger);
+  border-color: var(--border);
+}
+.btn-danger:hover {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+/* Cuerpo clicable del listado */
+.task-main-clickable { cursor: pointer; }
+
 @media (max-width: 860px) {
   body { grid-template-columns: 1fr; }
   aside {
