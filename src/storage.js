@@ -12,6 +12,8 @@ export function defaultState() {
     tasks: [],
     selectedProjectId: "all",
     filter: "all",
+    users: [],
+    currentUserId: null,
   };
 }
 
@@ -21,6 +23,8 @@ export function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     if (!parsed.projects || !parsed.tasks) return defaultState();
+    if (!Array.isArray(parsed.users)) parsed.users = [];
+    if (parsed.currentUserId === undefined) parsed.currentUserId = null;
     return parsed;
   } catch {
     return defaultState();

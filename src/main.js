@@ -1,5 +1,5 @@
 import "./style.css";
-import { render } from "./render.js";
+import { render, toggleUserMenu, closeUserMenu, closeAdminModal } from "./render.js";
 import {
   addProject,
   addTask,
@@ -58,6 +58,38 @@ filtersEl.addEventListener("click", (e) => {
 clearDoneBtn.addEventListener("click", () => {
   const n = clearDoneTasks();
   if (n > 0) render();
+});
+
+// --- Gestion de usuarios ---
+const userSwitcherBtn = document.getElementById("userSwitcherBtn");
+const userSwitcherEl = document.getElementById("userSwitcher");
+const adminMembersRoot = document.getElementById("adminMembersRoot");
+const adminCloseBtn = document.getElementById("adminCloseBtn");
+
+userSwitcherBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  toggleUserMenu();
+});
+
+// Click fuera del desplegable lo cierra.
+document.addEventListener("click", (e) => {
+  if (!userSwitcherEl.contains(e.target)) closeUserMenu();
+});
+
+adminCloseBtn.addEventListener("click", () => {
+  closeAdminModal();
+});
+
+// Click en el fondo del modal tambien cierra.
+adminMembersRoot.addEventListener("click", (e) => {
+  if (e.target === adminMembersRoot) closeAdminModal();
+});
+
+// Esc cierra desplegable y modal.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeUserMenu();
+  closeAdminModal();
 });
 
 render();

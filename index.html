@@ -10,8 +10,24 @@
 </head>
 <body>
 
+<div id="profilePickerRoot" class="profile-picker-root" aria-hidden="true">
+  <div class="profile-picker">
+    <h2>Quien usa TO-DO?</h2>
+    <p class="profile-picker-hint">Elige un perfil para continuar.</p>
+    <div class="profile-tiles" id="profileTiles"></div>
+  </div>
+</div>
+
 <aside>
   <h1>TO-<span>DO</span></h1>
+  <div class="user-switcher" id="userSwitcher">
+    <button type="button" class="user-switcher-btn" id="userSwitcherBtn" aria-haspopup="true" aria-expanded="false">
+      <span class="avatar" id="userSwitcherAvatar"></span>
+      <span class="user-switcher-name" id="userSwitcherName"></span>
+      <span class="chevron" aria-hidden="true">v</span>
+    </button>
+    <div class="user-switcher-menu" id="userSwitcherMenu" hidden></div>
+  </div>
   <div class="side-section-title">Proyectos</div>
   <div class="project-list" id="projectList"></div>
 
@@ -56,6 +72,16 @@
 
   <div class="footer-info">Los datos se guardan en tu navegador (localStorage). No salen de tu equipo.</div>
 </main>
+
+<div id="adminMembersRoot" class="modal-root" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminMembersTitle">
+    <header>
+      <h3 id="adminMembersTitle">Administrar miembros</h3>
+      <button type="button" class="icon-btn" id="adminCloseBtn" title="Cerrar">X</button>
+    </header>
+    <div class="modal-body" id="adminMembersBody"></div>
+  </div>
+</div>
 
 <script type="module" src="/src/main.js"></script>
 </body>
