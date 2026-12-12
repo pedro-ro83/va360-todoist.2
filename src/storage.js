@@ -10,6 +10,8 @@ export function defaultState() {
       { id: uid(), name: "Trabajo", color: "#f59e0b" },
     ],
     tasks: [],
+    comments: [],
+    attachments: [],
     selectedProjectId: "all",
     filter: "all",
   };
@@ -21,6 +23,9 @@ export function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     if (!parsed.projects || !parsed.tasks) return defaultState();
+    // Migracion: campos nuevos para comentarios y adjuntos
+    if (!Array.isArray(parsed.comments)) parsed.comments = [];
+    if (!Array.isArray(parsed.attachments)) parsed.attachments = [];
     return parsed;
   } catch {
     return defaultState();

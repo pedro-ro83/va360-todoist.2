@@ -346,6 +346,160 @@ main {
   text-align: center;
 }
 
+/* Comentarios y adjuntos */
+.comments-section {
+  margin-top: 10px;
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+}
+.comments-summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-dim);
+  user-select: none;
+  padding: 2px 0;
+  list-style: none;
+}
+.comments-summary::-webkit-details-marker { display: none; }
+.comments-summary::before {
+  content: "+";
+  display: inline-block;
+  width: 14px;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+.comments-section[open] > .comments-summary::before { content: "-"; }
+.comments-summary:hover { color: var(--text); }
+.comments-count { color: var(--primary); margin-left: 4px; }
+.comments-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+.comments-list { display: flex; flex-direction: column; gap: 10px; }
+.comments-empty { font-size: 12px; color: var(--text-dim); font-style: italic; }
+
+.comment {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.comment-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+.comment-author { font-weight: 600; color: var(--text); }
+.comment-when { flex: 1; }
+.comment-delete { margin-left: auto; }
+.comment-text {
+  font-size: 13px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.attachment-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.attachment-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 8px;
+  max-width: 100%;
+}
+.attachment-thumb {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+.attachment-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 180px;
+}
+.attachment-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-size { font-size: 11px; color: var(--text-dim); }
+.attachment-download { padding: 4px 8px; font-size: 12px; }
+
+/* Formulario de nuevo comentario */
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+}
+.comment-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+.file-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.file-dropzone:hover { color: var(--text); border-color: var(--primary); }
+.file-dropzone.dragging {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--text);
+}
+.selected-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.selected-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.selected-file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selected-file.too-big { border-color: var(--danger); color: var(--danger); }
+.selected-file-warn { color: var(--danger); font-weight: 600; }
+.comment-form-actions { display: flex; justify-content: flex-end; }
+
 @media (max-width: 860px) {
   body { grid-template-columns: 1fr; }
   aside {
