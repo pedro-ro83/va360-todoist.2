@@ -8,6 +8,7 @@ import { render } from "./ui/render.js";
 import * as projectsService from "./services/projects.service.js";
 import * as tasksService from "./services/tasks.service.js";
 import * as settingsService from "./services/settings.service.js";
+import { ICON_KEYS, DEFAULT_ICON_KEY, renderIcon } from "./icons.catalog.js";
 
 ensureSchema();
 
@@ -17,10 +18,81 @@ const taskDeadlineInput = document.getElementById("taskDeadline");
 const taskPriorityInput = document.getElementById("taskPriority");
 const taskNotesInput = document.getElementById("taskNotes");
 const filtersEl = document.getElementById("filters");
-const addProjectBtn = document.getElementById("addProjectBtn");
-const newProjectName = document.getElementById("newProjectName");
-const newProjectColor = document.getElementById("newProjectColor");
 const clearDoneBtn = document.getElementById("clearDoneBtn");
+
+// Dialogo de nuevo proyecto
+const openProjectDialogBtn = document.getElementById("openProjectDialogBtn");
+const projectDialog = document.getElementById("projectDialog");
+const projectDialogForm = document.getElementById("projectDialogForm");
+const dlgProjectName = document.getElementById("dlgProjectName");
+const dlgProjectColor = document.getElementById("dlgProjectColor");
+const dlgIconGrid = document.getElementById("dlgIconGrid");
+const dlgCancelBtn = document.getElementById("dlgCancelBtn");
+
+let selectedIconKey = DEFAULT_ICON_KEY;
+
+function buildIconGrid() {
+  dlgIconGrid.innerHTML = "";
+  ICON_KEYS.forEach(key => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "icon-choice" + (key === selectedIconKey ? " selected" : "");
+    btn.dataset.iconKey = key;
+    btn.title = key;
+    btn.innerHTML = renderIcon(key);
+    btn.addEventListener("click", () => {
+      selectedIconKey = key;
+      dlgIconGrid.querySelectorAll(".icon-choice").forEach(b => {
+        b.classList.toggle("selected", b.dataset.iconKey === selectedIconKey);
+      });
+    });
+    dlgIconGrid.appendChild(btn);
+  });
+}
+
+function openProjectDialog() {
+  selectedIconKey = DEFAULT_ICON_KEY;
+  dlgProjectName.value = "";
+  dlgProjectColor.value = "#4f46e5";
+  buildIconGrid();
+  if (typeof projectDialog.showModal === "function") {
+    projectDialog.showModal();
+  } else {
+    projectDialog.setAttribute("open", "");
+  }
+  setTimeout(() => dlgProjectName.focus(), 0);
+}
+
+function closeProjectDialog() {
+  if (projectDialog.open) projectDialog.close();
+  else projectDialog.removeAttribute("open");
+}
+
+openProjectDialogBtn.addEventListener("click", openProjectDialog);
+
+dlgCancelBtn.addEventListener("click", (e) => {
+  e.preventDefault();
+  closeProjectDialog();
+});
+
+projectDialogForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const created = await projectsService.addProject({
+    name: dlgProjectName.value,
+    color: dlgProjectColor.value,
+    iconKey: selectedIconKey,
+  });
+  if (!created) {
+    dlgProjectName.focus();
+    return;
+  }
+  closeProjectDialog();
+  await render();
+});
+
+projectDialog.addEventListener("click", (e) => {
+  if (e.target === projectDialog) closeProjectDialog();
+});
 
 taskTitleInput.addEventListener("focus", () => taskForm.classList.add("expanded"));
 
@@ -37,24 +109,6 @@ taskForm.addEventListener("submit", async (e) => {
   taskPriorityInput.value = "med";
   taskForm.classList.remove("expanded");
   await render();
-});
-
-addProjectBtn.addEventListener("click", async () => {
-  const created = await projectsService.addProject({
-    name: newProjectName.value,
-    color: newProjectColor.value,
-  });
-  if (created) {
-    newProjectName.value = "";
-    await render();
-  }
-});
-
-newProjectName.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    addProjectBtn.click();
-  }
 });
 
 filtersEl.addEventListener("click", async (e) => {

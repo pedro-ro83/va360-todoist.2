@@ -11,6 +11,7 @@ import {
   DEFAULT_FILTER,
   DEFAULT_SELECTED_PROJECT,
 } from "../domain/constants.js";
+import { ICONS, DEFAULT_ICON_KEY } from "../icons.catalog.js";
 
 /**
  * Lee una clave de localStorage y la parsea como JSON.
@@ -55,7 +56,7 @@ function seedProjects() {
       id: INBOX_PROJECT_ID,
       name: "Bandeja de entrada",
       color: "#6366f1",
-      iconKey: "inbox",
+      iconKey: "home",
       ownerId: null,
       members: [],
     },
@@ -63,7 +64,7 @@ function seedProjects() {
       id: uid(),
       name: "Personal",
       color: "#16a34a",
-      iconKey: "folder",
+      iconKey: "heart",
       ownerId: null,
       members: [],
     },
@@ -71,7 +72,7 @@ function seedProjects() {
       id: uid(),
       name: "Trabajo",
       color: "#f59e0b",
-      iconKey: "folder",
+      iconKey: "briefcase",
       ownerId: null,
       members: [],
     },
@@ -87,11 +88,15 @@ function seedSettings() {
 }
 
 function normalizeProject(p) {
+  const iconKey =
+    typeof p.iconKey === "string" && p.iconKey in ICONS
+      ? p.iconKey
+      : (p.id === INBOX_PROJECT_ID ? "home" : DEFAULT_ICON_KEY);
   return {
     id: p.id,
     name: p.name,
     color: p.color,
-    iconKey: typeof p.iconKey === "string" ? p.iconKey : (p.id === INBOX_PROJECT_ID ? "inbox" : "folder"),
+    iconKey,
     ownerId: p.ownerId ?? null,
     members: Array.isArray(p.members) ? p.members : [],
   };

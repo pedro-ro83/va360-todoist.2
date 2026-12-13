@@ -12,6 +12,7 @@ import {
   INBOX_PROJECT_ID,
   DEFAULT_SELECTED_PROJECT,
 } from "../domain/constants.js";
+import { ICONS, DEFAULT_ICON_KEY } from "../icons.catalog.js";
 
 export async function listProjects() {
   return projectsRepo.findAll();
@@ -26,14 +27,15 @@ export async function getProject(id) {
  * @param {{ name: string, color: string, iconKey?: string }} input
  * @returns {Promise<import("../domain/types.js").Project | null>} null si el nombre esta vacio.
  */
-export async function addProject({ name, color, iconKey = "folder" }) {
+export async function addProject({ name, color, iconKey = DEFAULT_ICON_KEY }) {
   const trimmed = (name || "").trim();
   if (!trimmed) return null;
+  const safeIconKey = iconKey in ICONS ? iconKey : DEFAULT_ICON_KEY;
   const project = {
     id: uid(),
     name: trimmed,
     color,
-    iconKey,
+    iconKey: safeIconKey,
     ownerId: null,
     members: [],
   };
@@ -58,6 +60,15 @@ export async function renameProject(id, name) {
  */
 export async function changeProjectColor(id, color) {
   return projectsRepo.update(id, { color });
+}
+
+/**
+ * @param {string} id
+ * @param {string} iconKey
+ */
+export async function changeProjectIcon(id, iconKey) {
+  if (!(iconKey in ICONS)) return false;
+  return projectsRepo.update(id, { iconKey });
 }
 
 /**

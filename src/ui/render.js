@@ -7,6 +7,7 @@ import * as tasksService from "../services/tasks.service.js";
 import * as settingsService from "../services/settings.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
 import { SOON_DAYS, DEFAULT_SELECTED_PROJECT } from "../domain/constants.js";
+import { renderIcon } from "../icons.catalog.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
@@ -64,17 +65,19 @@ function renderProjects(projects, tasks, settings) {
     const el = document.createElement("div");
     el.className = "project-item" + (settings.selectedProjectId === p.id ? " active" : "");
 
+    // Icono + input color oculto (click en el icono abre el color picker).
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "project-icon-wrap";
+    iconWrap.style.color = p.color;
+    iconWrap.title = "Cambiar color";
+    iconWrap.innerHTML = renderIcon(p.iconKey);
+
     const colorInput = document.createElement("input");
     colorInput.type = "color";
     colorInput.value = p.color;
-    colorInput.className = "project-dot";
-    colorInput.title = "Cambiar color";
-    colorInput.style.appearance = "none";
-    colorInput.style.webkitAppearance = "none";
-    colorInput.style.background = p.color;
-    colorInput.style.border = "none";
-    colorInput.style.padding = "0";
-    colorInput.style.cursor = "pointer";
+    colorInput.className = "project-color-input";
+    colorInput.setAttribute("aria-label", "Color del proyecto");
+    iconWrap.appendChild(colorInput);
 
     const nameEl = document.createElement("div");
     nameEl.className = "project-name";
@@ -89,12 +92,17 @@ function renderProjects(projects, tasks, settings) {
     menuBtn.title = "Mas opciones";
     menuBtn.textContent = "...";
 
-    el.append(colorInput, nameEl, countEl, menuBtn);
+    el.append(iconWrap, nameEl, countEl, menuBtn);
 
     el.addEventListener("click", async (e) => {
-      if (e.target === colorInput || e.target === menuBtn) return;
+      if (iconWrap.contains(e.target) || e.target === menuBtn) return;
       await settingsService.selectProject(p.id);
       await render();
+    });
+    iconWrap.addEventListener("click", (e) => {
+      // Abrir el picker nativo al pulsar en el icono/wrap (no en el input mismo).
+      if (e.target === colorInput) return;
+      colorInput.click();
     });
     colorInput.addEventListener("input", async (e) => {
       await projectsService.changeProjectColor(p.id, e.target.value);
