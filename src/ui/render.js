@@ -6,8 +6,9 @@ import * as projectsService from "../services/projects.service.js";
 import * as tasksService from "../services/tasks.service.js";
 import * as settingsService from "../services/settings.service.js";
 import * as identityService from "../services/identity.service.js";
+import * as authz from "../services/authz.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
-import { SOON_DAYS, DEFAULT_SELECTED_PROJECT } from "../domain/constants.js";
+import { SOON_DAYS, DEFAULT_SELECTED_PROJECT, PROJECT_ROLES } from "../domain/constants.js";
 import { renderIcon } from "../icons.catalog.js";
 import { createAvatar, initialsOf } from "./user-avatar.js";
 
@@ -33,7 +34,20 @@ const UNKNOWN_PROJECT = { id: "", name: "-", color: "#888" };
 const ui = {
   menuOpen: false,
   adminOpen: false,
+  membersModalProjectId: null,
 };
+
+export function openMembersModal(projectId) {
+  ui.membersModalProjectId = projectId;
+  render();
+}
+
+export function closeMembersModal() {
+  if (ui.membersModalProjectId === null) return false;
+  ui.membersModalProjectId = null;
+  render();
+  return true;
+}
 
 export function toggleUserMenu() {
   ui.menuOpen = !ui.menuOpen;
@@ -78,11 +92,13 @@ export async function render() {
     tasksService.listTasks(),
     settingsService.getSettings(),
   ]);
+  const visible = authz.visibleProjects(user, projects);
   await renderUserSwitcher(user);
-  renderProjects(projects, tasks, settings);
+  renderProjects(visible, tasks, settings, user);
   renderHeader(projects, settings);
   await renderTasks(projects);
   await renderAdminModal(user);
+  await renderMembersModal(user, projects);
 }
 
 async function renderProfilePicker() {
@@ -273,7 +289,7 @@ function projectById(projects, id) {
   return projects.find(p => p.id === id) || UNKNOWN_PROJECT;
 }
 
-function renderProjects(projects, tasks, settings) {
+function renderProjects(projects, tasks, settings, currentUser) {
   projectListEl.innerHTML = "";
 
   // "Todas las tareas"
@@ -348,7 +364,11 @@ function renderProjects(projects, tasks, settings) {
     });
     menuBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
-      const action = prompt(`Proyecto "${p.name}"\n\nEscribe: "r" para renombrar, "d" para borrar`, "r");
+      const canManageMembers = authz.canEditProject(currentUser, p);
+      const options = canManageMembers
+        ? `"r" renombrar, "d" borrar, "m" miembros`
+        : `"r" renombrar, "d" borrar`;
+      const action = prompt(`Proyecto "${p.name}"\n\nEscribe: ${options}`, "r");
       if (action === "r") {
         const nn = prompt("Nuevo nombre:", p.name);
         if (nn && nn.trim()) {
@@ -366,6 +386,8 @@ function renderProjects(projects, tasks, settings) {
           if (!res.ok && res.reason === "inbox") alert("La bandeja de entrada no se puede borrar.");
           await render();
         }
+      } else if (action === "m" && canManageMembers) {
+        openMembersModal(p.id);
       }
     });
     projectListEl.appendChild(el);
@@ -500,4 +522,142 @@ async function renderTasks(projects) {
 
     taskListEl.appendChild(card);
   });
+}
+
+async function renderMembersModal(currentUser, projects) {
+  let host = document.getElementById("membersModalRoot");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "membersModalRoot";
+    host.className = "modal-root";
+    host.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="membersModalTitle">
+        <header>
+          <h3 id="membersModalTitle">Miembros del proyecto</h3>
+          <button type="button" class="icon-btn" id="membersCloseBtn" title="Cerrar">X</button>
+        </header>
+        <div class="modal-body" id="membersModalBody"></div>
+      </div>`;
+    document.body.appendChild(host);
+    host.addEventListener("click", (e) => {
+      if (e.target === host) closeMembersModal();
+    });
+    host.querySelector("#membersCloseBtn").addEventListener("click", closeMembersModal);
+  }
+
+  const projectId = ui.membersModalProjectId;
+  host.hidden = projectId === null;
+  if (projectId === null) return;
+
+  const project = projects.find(p => p.id === projectId);
+  const body = host.querySelector("#membersModalBody");
+  body.innerHTML = "";
+
+  if (!project || !authz.canEditProject(currentUser, project)) {
+    const warn = document.createElement("p");
+    warn.textContent = "No tienes permisos para gestionar los miembros de este proyecto.";
+    body.appendChild(warn);
+    return;
+  }
+
+  host.querySelector("#membersModalTitle").textContent = `Miembros: ${project.name}`;
+
+  const users = await identityService.listUsers();
+  const members = Array.isArray(project.members) ? project.members : [];
+
+  if (users.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "Aun no hay usuarios registrados.";
+    body.appendChild(empty);
+    return;
+  }
+
+  const list = document.createElement("div");
+  list.className = "members-list";
+  if (members.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No hay miembros asignados a este proyecto.";
+    body.appendChild(empty);
+  } else {
+    members.forEach(m => {
+      const u = users.find(x => x.id === m.userId);
+      const row = document.createElement("div");
+      row.className = "member-row";
+      row.appendChild(createAvatar(u || null, 32));
+
+      const name = document.createElement("div");
+      name.className = "member-name";
+      name.textContent = u ? u.name : "(usuario borrado)";
+      row.appendChild(name);
+
+      const roleSelect = document.createElement("select");
+      PROJECT_ROLES.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        if (r === m.role) opt.selected = true;
+        roleSelect.appendChild(opt);
+      });
+      roleSelect.addEventListener("change", async () => {
+        await projectsService.updateProjectMemberRole(project.id, m.userId, roleSelect.value);
+        await render();
+      });
+      row.appendChild(roleSelect);
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-icon";
+      del.textContent = "X";
+      del.title = "Quitar miembro";
+      del.addEventListener("click", async () => {
+        await projectsService.removeProjectMember(project.id, m.userId);
+        await render();
+      });
+      row.appendChild(del);
+
+      list.appendChild(row);
+    });
+    body.appendChild(list);
+  }
+
+  // Formulario para anadir
+  const nonMembers = users.filter(u => !members.some(m => m.userId === u.id));
+  if (nonMembers.length > 0) {
+    const form = document.createElement("div");
+    form.className = "modal-form";
+
+    const userSel = document.createElement("select");
+    nonMembers.forEach(u => {
+      const o = document.createElement("option");
+      o.value = u.id;
+      o.textContent = u.name;
+      userSel.appendChild(o);
+    });
+
+    const roleSel = document.createElement("select");
+    PROJECT_ROLES.forEach(r => {
+      const o = document.createElement("option");
+      o.value = r;
+      o.textContent = r;
+      roleSel.appendChild(o);
+    });
+    roleSel.value = "editor";
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn btn-primary";
+    addBtn.textContent = "Anadir";
+    addBtn.addEventListener("click", async () => {
+      await projectsService.addProjectMember(project.id, userSel.value, roleSel.value);
+      await render();
+    });
+
+    form.append(userSel, roleSel, addBtn);
+    body.appendChild(form);
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "members-empty-add";
+    empty.textContent = "Todos los usuarios ya son miembros.";
+    body.appendChild(empty);
+  }
 }

@@ -4,7 +4,7 @@
 
 import "./style.css";
 import { ensureSchema } from "./infra/local-storage.js";
-import { render, toggleUserMenu, closeUserMenu, closeAdminModal } from "./ui/render.js";
+import { render, toggleUserMenu, closeUserMenu, closeAdminModal, closeMembersModal } from "./ui/render.js";
 import * as projectsService from "./services/projects.service.js";
 import * as tasksService from "./services/tasks.service.js";
 import * as settingsService from "./services/settings.service.js";
@@ -150,6 +150,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   closeUserMenu();
   closeAdminModal();
+  closeMembersModal();
 });
 
 render();

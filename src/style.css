@@ -668,6 +668,34 @@ main {
   display: flex;
   flex-direction: column;
 }
+.modal-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.modal-form select {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  flex: 1;
+}
+.member-row select {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+}
+.members-empty-add {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
 .member-row {
   display: flex;
   align-items: center;

@@ -7,10 +7,12 @@
 import * as projectsRepo from "../repositories/projects.repo.js";
 import * as tasksRepo from "../repositories/tasks.repo.js";
 import * as settingsRepo from "../repositories/settings.repo.js";
+import * as usersRepo from "../repositories/users.repo.js";
 import { uid } from "../utils.js";
 import {
   INBOX_PROJECT_ID,
   DEFAULT_SELECTED_PROJECT,
+  PROJECT_ROLES,
 } from "../domain/constants.js";
 import { ICONS, DEFAULT_ICON_KEY } from "../icons.catalog.js";
 
@@ -31,16 +33,60 @@ export async function addProject({ name, color, iconKey = DEFAULT_ICON_KEY }) {
   const trimmed = (name || "").trim();
   if (!trimmed) return null;
   const safeIconKey = iconKey in ICONS ? iconKey : DEFAULT_ICON_KEY;
+  const settings = await settingsRepo.getSettings();
+  const ownerId = settings.currentUserId || null;
   const project = {
     id: uid(),
     name: trimmed,
     color,
     iconKey: safeIconKey,
-    ownerId: null,
+    ownerId,
     members: [],
   };
   await projectsRepo.insert(project);
   return project;
+}
+
+/**
+ * Anade un usuario existente al proyecto con un rol concreto.
+ * @param {string} projectId
+ * @param {string} userId
+ * @param {"admin"|"editor"|"viewer"} role
+ * @returns {Promise<{ ok: boolean, reason?: "project-not-found"|"user-not-found"|"already-member"|"invalid-role" }>}
+ */
+export async function addProjectMember(projectId, userId, role) {
+  if (!PROJECT_ROLES.includes(role)) return { ok: false, reason: "invalid-role" };
+  const project = await projectsRepo.findById(projectId);
+  if (!project) return { ok: false, reason: "project-not-found" };
+  const user = await usersRepo.findById(userId);
+  if (!user) return { ok: false, reason: "user-not-found" };
+  const members = Array.isArray(project.members) ? project.members : [];
+  if (members.some(m => m.userId === userId)) return { ok: false, reason: "already-member" };
+  await projectsRepo.update(projectId, { members: [...members, { userId, role }] });
+  return { ok: true };
+}
+
+/**
+ * Cambia el rol de un miembro existente.
+ */
+export async function updateProjectMemberRole(projectId, userId, role) {
+  if (!PROJECT_ROLES.includes(role)) return { ok: false, reason: "invalid-role" };
+  const project = await projectsRepo.findById(projectId);
+  if (!project) return { ok: false, reason: "project-not-found" };
+  const members = (project.members || []).map(m => m.userId === userId ? { ...m, role } : m);
+  await projectsRepo.update(projectId, { members });
+  return { ok: true };
+}
+
+/**
+ * Quita a un miembro del proyecto.
+ */
+export async function removeProjectMember(projectId, userId) {
+  const project = await projectsRepo.findById(projectId);
+  if (!project) return { ok: false, reason: "project-not-found" };
+  const members = (project.members || []).filter(m => m.userId !== userId);
+  await projectsRepo.update(projectId, { members });
+  return { ok: true };
 }
 
 /**
