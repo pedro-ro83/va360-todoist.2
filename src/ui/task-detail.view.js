@@ -6,8 +6,10 @@
 import * as tasksService from "../services/tasks.service.js";
 import * as projectsService from "../services/projects.service.js";
 import * as subtasksService from "../services/subtasks.service.js";
+import * as commentsService from "../services/comments.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
 import { navigate } from "./router.js";
+import { renderCommentsSection } from "./comments-section.view.js";
 
 /**
  * @param {HTMLElement} container  Nodo donde pintar (se vacia primero).
@@ -144,16 +146,15 @@ export async function renderTaskDetail(container, taskId) {
   newSubWrap.appendChild(newSubInput);
   root.appendChild(newSubWrap);
 
-  // Placeholder comentarios
+  // Comentarios + adjuntos
   const commentsLabel = document.createElement("div");
   commentsLabel.className = "task-detail-label";
   commentsLabel.textContent = "Comentarios";
   root.appendChild(commentsLabel);
 
-  const commentsPlaceholder = document.createElement("div");
-  commentsPlaceholder.className = "comments-placeholder";
-  commentsPlaceholder.textContent = "Los comentarios y adjuntos se muestran mas abajo en la lista del home (otra feature los integra en este detalle).";
-  root.appendChild(commentsPlaceholder);
+  const commentsHost = document.createElement("div");
+  commentsHost.className = "comments-host";
+  root.appendChild(commentsHost);
 
   // Borrar tarea
   const del = document.createElement("button");
@@ -163,12 +164,16 @@ export async function renderTaskDetail(container, taskId) {
   del.addEventListener("click", async () => {
     if (!confirm("Borrar esta tarea?")) return;
     await subtasksService.removeByTaskId(task.id);
+    await commentsService.removeByTaskId(task.id);
     await tasksService.deleteTask(task.id);
     navigate("#/");
   });
   root.appendChild(del);
 
   container.appendChild(root);
+
+  // Render comments async (ya que el host esta en DOM)
+  await renderCommentsSection(commentsHost, task.id);
 }
 
 function renderSubtaskRow(sub, container, taskId) {
