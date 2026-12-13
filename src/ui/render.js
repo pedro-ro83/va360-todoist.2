@@ -5,30 +5,268 @@
 import * as projectsService from "../services/projects.service.js";
 import * as tasksService from "../services/tasks.service.js";
 import * as settingsService from "../services/settings.service.js";
+import * as identityService from "../services/identity.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
 import { SOON_DAYS, DEFAULT_SELECTED_PROJECT } from "../domain/constants.js";
 import { renderIcon } from "../icons.catalog.js";
+import { createAvatar, initialsOf } from "./user-avatar.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
 const titleTextEl = document.getElementById("titleText");
 const titleColorEl = document.getElementById("titleColor");
 
+const profilePickerRoot = document.getElementById("profilePickerRoot");
+const profileTilesEl = document.getElementById("profileTiles");
+
+const userSwitcherEl = document.getElementById("userSwitcher");
+const userSwitcherAvatar = document.getElementById("userSwitcherAvatar");
+const userSwitcherNameEl = document.getElementById("userSwitcherName");
+const userSwitcherMenu = document.getElementById("userSwitcherMenu");
+
+const adminMembersRoot = document.getElementById("adminMembersRoot");
+const adminMembersBody = document.getElementById("adminMembersBody");
+
 const UNKNOWN_PROJECT = { id: "", name: "-", color: "#888" };
 
+// UI state puramente visual (no se persiste).
+const ui = {
+  menuOpen: false,
+  adminOpen: false,
+};
+
+export function toggleUserMenu() {
+  ui.menuOpen = !ui.menuOpen;
+  render();
+}
+
+export function closeUserMenu() {
+  if (!ui.menuOpen) return false;
+  ui.menuOpen = false;
+  render();
+  return true;
+}
+
+export function closeAdminModal() {
+  if (!ui.adminOpen) return false;
+  ui.adminOpen = false;
+  render();
+  return true;
+}
+
 /**
- * Re-pinta sidebar, cabecera y lista de tareas. Idempotente: puede llamarse
- * tras cualquier mutacion.
+ * Re-pinta sidebar, cabecera y lista de tareas. Si no hay usuario activo,
+ * muestra el selector de perfil a pantalla completa en lugar de la UI.
  */
 export async function render() {
+  const user = await identityService.currentUser();
+  const pickerActive = !user;
+
+  document.body.classList.toggle("picker-active", pickerActive);
+  profilePickerRoot.classList.toggle("active", pickerActive);
+  profilePickerRoot.setAttribute("aria-hidden", pickerActive ? "false" : "true");
+
+  if (pickerActive) {
+    ui.menuOpen = false;
+    ui.adminOpen = false;
+    await renderProfilePicker();
+    return;
+  }
+
   const [projects, tasks, settings] = await Promise.all([
     projectsService.listProjects(),
     tasksService.listTasks(),
     settingsService.getSettings(),
   ]);
+  await renderUserSwitcher(user);
   renderProjects(projects, tasks, settings);
   renderHeader(projects, settings);
   await renderTasks(projects);
+  await renderAdminModal(user);
+}
+
+async function renderProfilePicker() {
+  profileTilesEl.innerHTML = "";
+  const users = await identityService.listUsers();
+
+  users.forEach(u => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "profile-tile";
+    tile.appendChild(createAvatar(u, 80));
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "profile-tile-name";
+    nameEl.textContent = u.name;
+    tile.appendChild(nameEl);
+
+    const roleEl = document.createElement("div");
+    roleEl.className = "profile-tile-role";
+    roleEl.textContent = u.globalRole === "owner" ? "Owner" : "Miembro";
+    tile.appendChild(roleEl);
+
+    tile.addEventListener("click", async () => {
+      const res = await identityService.switchUser(u.id);
+      if (res.ok) await render();
+    });
+    profileTilesEl.appendChild(tile);
+  });
+
+  const addTile = document.createElement("button");
+  addTile.type = "button";
+  addTile.className = "profile-tile profile-tile-add";
+  const plus = document.createElement("span");
+  plus.className = "profile-tile-plus";
+  plus.textContent = "+";
+  addTile.appendChild(plus);
+  const label = document.createElement("div");
+  label.className = "profile-tile-name";
+  label.textContent = "Anadir miembro";
+  addTile.appendChild(label);
+  addTile.addEventListener("click", async () => {
+    const name = prompt("Nombre del miembro:");
+    if (!name) return;
+    const res = await identityService.addUser({ name });
+    if (res.ok) {
+      await identityService.switchUser(res.user.id);
+      await render();
+    }
+  });
+  profileTilesEl.appendChild(addTile);
+}
+
+async function renderUserSwitcher(user) {
+  userSwitcherAvatar.replaceChildren();
+  userSwitcherAvatar.style.background = user.avatarColor || "#9ca3af";
+  userSwitcherAvatar.style.width = "28px";
+  userSwitcherAvatar.style.height = "28px";
+  userSwitcherAvatar.style.fontSize = "12px";
+  userSwitcherAvatar.textContent = initialsOf(user.name);
+  userSwitcherNameEl.textContent = user.name;
+
+  userSwitcherEl.querySelector(".user-switcher-btn").setAttribute("aria-expanded", ui.menuOpen ? "true" : "false");
+  userSwitcherMenu.hidden = !ui.menuOpen;
+
+  if (!ui.menuOpen) return;
+
+  userSwitcherMenu.innerHTML = "";
+  const others = (await identityService.listUsers()).filter(u => u.id !== user.id);
+
+  if (others.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "user-switcher-empty";
+    empty.textContent = "Solo estas tu";
+    userSwitcherMenu.appendChild(empty);
+  } else {
+    others.forEach(u => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "user-switcher-item";
+      item.appendChild(createAvatar(u, 24));
+      const n = document.createElement("span");
+      n.textContent = u.name;
+      item.appendChild(n);
+      item.addEventListener("click", async () => {
+        const res = await identityService.switchUser(u.id);
+        if (res.ok) {
+          ui.menuOpen = false;
+          await render();
+        }
+      });
+      userSwitcherMenu.appendChild(item);
+    });
+  }
+
+  const sep = document.createElement("div");
+  sep.className = "user-switcher-sep";
+  userSwitcherMenu.appendChild(sep);
+
+  const adminLink = document.createElement("button");
+  adminLink.type = "button";
+  adminLink.className = "user-switcher-item user-switcher-link";
+  adminLink.textContent = "Administrar miembros";
+  adminLink.addEventListener("click", () => {
+    ui.menuOpen = false;
+    ui.adminOpen = true;
+    render();
+  });
+  userSwitcherMenu.appendChild(adminLink);
+
+  const logout = document.createElement("button");
+  logout.type = "button";
+  logout.className = "user-switcher-item user-switcher-link";
+  logout.textContent = "Cerrar sesion";
+  logout.addEventListener("click", async () => {
+    await identityService.logoutUser();
+    ui.menuOpen = false;
+    await render();
+  });
+  userSwitcherMenu.appendChild(logout);
+}
+
+async function renderAdminModal(user) {
+  adminMembersRoot.hidden = !ui.adminOpen;
+  if (!ui.adminOpen) return;
+
+  adminMembersBody.innerHTML = "";
+
+  if (user.globalRole !== "owner") {
+    const warn = document.createElement("p");
+    warn.textContent = "Solo el owner puede administrar miembros.";
+    adminMembersBody.appendChild(warn);
+    return;
+  }
+
+  const users = await identityService.listUsers();
+  const list = document.createElement("div");
+  list.className = "members-list";
+
+  users.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "member-row";
+    row.appendChild(createAvatar(u, 32));
+
+    const name = document.createElement("div");
+    name.className = "member-name";
+    name.textContent = u.name;
+    row.appendChild(name);
+
+    const role = document.createElement("span");
+    role.className = "member-role";
+    role.textContent = u.globalRole === "owner" ? "Owner" : "Miembro";
+    row.appendChild(role);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "btn btn-icon";
+    del.textContent = "X";
+    del.title = "Borrar";
+    del.addEventListener("click", async () => {
+      const res = await identityService.removeUser(u.id);
+      if (!res.ok) {
+        if (res.reason === "current") alert("No puedes borrar al usuario activo.");
+        else if (res.reason === "last-owner") alert("No puedes borrar al unico owner.");
+        return;
+      }
+      await render();
+    });
+    row.appendChild(del);
+
+    list.appendChild(row);
+  });
+  adminMembersBody.appendChild(list);
+
+  const addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "btn btn-primary";
+  addBtn.textContent = "+ Anadir miembro";
+  addBtn.addEventListener("click", async () => {
+    const name = prompt("Nombre del nuevo miembro:");
+    if (!name) return;
+    const res = await identityService.addUser({ name });
+    if (res.ok) await render();
+  });
+  adminMembersBody.appendChild(addBtn);
 }
 
 function projectById(projects, id) {

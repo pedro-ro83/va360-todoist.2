@@ -4,7 +4,7 @@
 
 import "./style.css";
 import { ensureSchema } from "./infra/local-storage.js";
-import { render } from "./ui/render.js";
+import { render, toggleUserMenu, closeUserMenu, closeAdminModal } from "./ui/render.js";
 import * as projectsService from "./services/projects.service.js";
 import * as tasksService from "./services/tasks.service.js";
 import * as settingsService from "./services/settings.service.js";
@@ -121,6 +121,35 @@ filtersEl.addEventListener("click", async (e) => {
 clearDoneBtn.addEventListener("click", async () => {
   const n = await tasksService.clearDoneTasks();
   if (n > 0) await render();
+});
+
+// --- Gestion de usuarios ---
+const userSwitcherBtn = document.getElementById("userSwitcherBtn");
+const userSwitcherEl = document.getElementById("userSwitcher");
+const adminMembersRoot = document.getElementById("adminMembersRoot");
+const adminCloseBtn = document.getElementById("adminCloseBtn");
+
+userSwitcherBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  toggleUserMenu();
+});
+
+document.addEventListener("click", (e) => {
+  if (!userSwitcherEl.contains(e.target)) closeUserMenu();
+});
+
+adminCloseBtn.addEventListener("click", () => {
+  closeAdminModal();
+});
+
+adminMembersRoot.addEventListener("click", (e) => {
+  if (e.target === adminMembersRoot) closeAdminModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeUserMenu();
+  closeAdminModal();
 });
 
 render();
