@@ -9,6 +9,8 @@ import * as projectsService from "./services/projects.service.js";
 import * as tasksService from "./services/tasks.service.js";
 import * as settingsService from "./services/settings.service.js";
 import { ICON_KEYS, DEFAULT_ICON_KEY, renderIcon } from "./icons.catalog.js";
+import { getRoute, onRouteChange } from "./ui/router.js";
+import { renderTaskDetail } from "./ui/task-detail.view.js";
 
 ensureSchema();
 
@@ -153,4 +155,25 @@ document.addEventListener("keydown", (e) => {
   closeMembersModal();
 });
 
-render();
+// --- Router ---
+const mainEl = document.querySelector("main");
+const taskDetailRoot = document.getElementById("taskDetailRoot");
+
+async function applyRoute(route) {
+  if (route.name === "taskDetail") {
+    mainEl.hidden = true;
+    taskDetailRoot.hidden = false;
+    await renderTaskDetail(taskDetailRoot, route.params.id);
+  } else {
+    taskDetailRoot.hidden = true;
+    taskDetailRoot.innerHTML = "";
+    mainEl.hidden = false;
+    await render();
+  }
+}
+
+onRouteChange(applyRoute);
+
+(async () => {
+  await applyRoute(getRoute());
+})();

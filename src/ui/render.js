@@ -11,6 +11,7 @@ import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
 import { SOON_DAYS, DEFAULT_SELECTED_PROJECT, PROJECT_ROLES } from "../domain/constants.js";
 import { renderIcon } from "../icons.catalog.js";
 import { createAvatar, initialsOf } from "./user-avatar.js";
+import { navigate } from "./router.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
@@ -447,6 +448,11 @@ async function renderTasks(projects) {
     // Main content
     const main = document.createElement("div");
     main.className = "task-main";
+    main.style.cursor = "pointer";
+    main.title = "Abrir detalle";
+    main.addEventListener("click", () => {
+      navigate("#/task/" + encodeURIComponent(t.id));
+    });
 
     const titleEl = document.createElement("div");
     titleEl.className = "task-title";

@@ -66,6 +66,19 @@ export async function deleteTask(id) {
   return tasksRepo.remove(id);
 }
 
+export async function updateTaskPriority(id, priority) {
+  if (!(priority in PRIORITY_ORDER)) return null;
+  return tasksRepo.update(id, { priority });
+}
+
+export async function updateTaskDeadline(id, deadline) {
+  return tasksRepo.update(id, { deadline: deadline || null });
+}
+
+export async function updateTaskNotes(id, notes) {
+  return tasksRepo.update(id, { notes: String(notes || "").trim() });
+}
+
 /**
  * Elimina todas las tareas marcadas como hechas.
  * @returns {Promise<number>} cuantas se borraron.
