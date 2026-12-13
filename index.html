@@ -10,21 +10,55 @@
 </head>
 <body>
 
+<div id="profilePickerRoot" class="profile-picker-root" aria-hidden="true">
+  <div class="profile-picker">
+    <h2>Quien usa TO-DO?</h2>
+    <p class="profile-picker-hint">Elige un perfil para continuar.</p>
+    <div class="profile-tiles" id="profileTiles"></div>
+  </div>
+</div>
+
 <aside>
   <h1>TO-<span>DO</span></h1>
+  <div class="user-switcher" id="userSwitcher">
+    <button type="button" class="user-switcher-btn" id="userSwitcherBtn" aria-haspopup="true" aria-expanded="false">
+      <span class="avatar" id="userSwitcherAvatar"></span>
+      <span class="user-switcher-name" id="userSwitcherName"></span>
+      <span class="chevron" aria-hidden="true">v</span>
+    </button>
+    <div class="user-switcher-menu" id="userSwitcherMenu" hidden></div>
+  </div>
   <div class="side-section-title">Proyectos</div>
   <div class="project-list" id="projectList"></div>
 
   <div class="add-project">
-    <input type="text" id="newProjectName" placeholder="Nuevo proyecto..." maxlength="30" />
-    <input type="color" id="newProjectColor" value="#4f46e5" title="Color" />
-    <button class="btn btn-icon" id="addProjectBtn" title="Anadir proyecto">+</button>
+    <button class="btn" id="openProjectDialogBtn" title="Anadir proyecto">+ Nuevo proyecto</button>
   </div>
 
   <div class="side-footer">
     <button class="btn" id="clearDoneBtn">Borrar completadas</button>
   </div>
 </aside>
+
+<dialog id="projectDialog" class="project-dialog">
+  <form method="dialog" class="project-dialog-form" id="projectDialogForm" autocomplete="off">
+    <h3 class="project-dialog-title">Nuevo proyecto</h3>
+
+    <label class="project-dialog-label" for="dlgProjectName">Nombre</label>
+    <input type="text" id="dlgProjectName" maxlength="30" placeholder="Mi proyecto" required />
+
+    <div class="project-dialog-label">Icono</div>
+    <div class="icon-grid" id="dlgIconGrid"></div>
+
+    <label class="project-dialog-label" for="dlgProjectColor">Color</label>
+    <input type="color" id="dlgProjectColor" value="#4f46e5" />
+
+    <div class="project-dialog-actions">
+      <button type="button" class="btn" id="dlgCancelBtn">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="dlgCreateBtn">Crear</button>
+    </div>
+  </form>
+</dialog>
 
 <main>
   <div class="main-head">
@@ -48,6 +82,7 @@
       <option value="med" selected>Prioridad media</option>
       <option value="high">Prioridad alta</option>
     </select>
+    <select id="taskAssignee" title="Asignar a"></select>
     <button type="submit" class="btn btn-primary">Anadir</button>
     <textarea id="taskNotes" placeholder="Notas (opcional)"></textarea>
   </form>
@@ -56,6 +91,18 @@
 
   <div class="footer-info">Los datos se guardan en tu navegador (localStorage). No salen de tu equipo.</div>
 </main>
+
+<section id="taskDetailRoot" class="task-detail-root" hidden></section>
+
+<div id="adminMembersRoot" class="modal-root" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminMembersTitle">
+    <header>
+      <h3 id="adminMembersTitle">Administrar miembros</h3>
+      <button type="button" class="icon-btn" id="adminCloseBtn" title="Cerrar">X</button>
+    </header>
+    <div class="modal-body" id="adminMembersBody"></div>
+  </div>
+</div>
 
 <script type="module" src="/src/main.js"></script>
 </body>
