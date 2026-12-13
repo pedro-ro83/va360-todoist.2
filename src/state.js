@@ -7,6 +7,23 @@ export function persist() {
   saveState(state);
 }
 
+// Devuelve el usuario actual. Si otro modulo todavia no ha inicializado
+// state.users / state.currentUserId, se devuelve un "usuario virtual" con rol
+// global de owner para que todas las operaciones existentes sigan funcionando.
+export function getCurrentUser() {
+  const users = Array.isArray(state.users) ? state.users : null;
+  const currentId = state.currentUserId;
+  if (users && currentId) {
+    const u = users.find(x => x.id === currentId);
+    if (u) return u;
+  }
+  return { id: "_virtual_owner", name: "Yo", globalRole: "owner" };
+}
+
+export function hasRealUsers() {
+  return Array.isArray(state.users) && state.users.length > 0;
+}
+
 export function projectById(id) {
   return state.projects.find(p => p.id === id) || { name: "-", color: "#888" };
 }
@@ -14,7 +31,45 @@ export function projectById(id) {
 export function addProject(name, color) {
   const trimmed = name.trim();
   if (!trimmed) return false;
-  state.projects.push({ id: uid(), name: trimmed, color });
+  const user = getCurrentUser();
+  const ownerId = hasRealUsers() && state.currentUserId ? user.id : null;
+  state.projects.push({
+    id: uid(),
+    name: trimmed,
+    color,
+    ownerId,
+    members: [],
+  });
+  persist();
+  return true;
+}
+
+export function addProjectMember(projectId, userId, role) {
+  const p = state.projects.find(x => x.id === projectId);
+  if (!p || !userId || !role) return false;
+  if (!Array.isArray(p.members)) p.members = [];
+  if (p.members.some(m => m.userId === userId)) return false;
+  p.members.push({ userId, role });
+  persist();
+  return true;
+}
+
+export function removeProjectMember(projectId, userId) {
+  const p = state.projects.find(x => x.id === projectId);
+  if (!p || !Array.isArray(p.members)) return false;
+  const before = p.members.length;
+  p.members = p.members.filter(m => m.userId !== userId);
+  if (p.members.length === before) return false;
+  persist();
+  return true;
+}
+
+export function updateProjectMemberRole(projectId, userId, role) {
+  const p = state.projects.find(x => x.id === projectId);
+  if (!p || !Array.isArray(p.members)) return false;
+  const m = p.members.find(x => x.userId === userId);
+  if (!m) return false;
+  m.role = role;
   persist();
   return true;
 }
