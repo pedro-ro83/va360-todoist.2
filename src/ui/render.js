@@ -6,15 +6,17 @@ import * as projectsService from "../services/projects.service.js";
 import * as tasksService from "../services/tasks.service.js";
 import * as settingsService from "../services/settings.service.js";
 import * as identityService from "../services/identity.service.js";
+import * as assignmentService from "../services/assignment.service.js";
 import * as authz from "../services/authz.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
-import { SOON_DAYS, DEFAULT_SELECTED_PROJECT, PROJECT_ROLES } from "../domain/constants.js";
+import { SOON_DAYS, DEFAULT_SELECTED_PROJECT, INBOX_PROJECT_ID, PROJECT_ROLES } from "../domain/constants.js";
 import { renderIcon } from "../icons.catalog.js";
 import { createAvatar, initialsOf } from "./user-avatar.js";
 import { navigate } from "./router.js";
 
 const projectListEl = document.getElementById("projectList");
 const taskListEl = document.getElementById("taskList");
+const taskAssigneeInput = document.getElementById("taskAssignee");
 const titleTextEl = document.getElementById("titleText");
 const titleColorEl = document.getElementById("titleColor");
 
@@ -36,6 +38,7 @@ const ui = {
   menuOpen: false,
   adminOpen: false,
   membersModalProjectId: null,
+  openAssigneePopoverTaskId: null,
 };
 
 export function openMembersModal(projectId) {
@@ -46,6 +49,13 @@ export function openMembersModal(projectId) {
 export function closeMembersModal() {
   if (ui.membersModalProjectId === null) return false;
   ui.membersModalProjectId = null;
+  render();
+  return true;
+}
+
+export function closeAssigneePopover() {
+  if (ui.openAssigneePopoverTaskId === null) return false;
+  ui.openAssigneePopoverTaskId = null;
   render();
   return true;
 }
@@ -88,18 +98,46 @@ export async function render() {
     return;
   }
 
-  const [projects, tasks, settings] = await Promise.all([
+  const [projects, tasks, settings, users] = await Promise.all([
     projectsService.listProjects(),
     tasksService.listTasks(),
     settingsService.getSettings(),
+    identityService.listUsers(),
   ]);
   const visible = authz.visibleProjects(user, projects);
   await renderUserSwitcher(user);
   renderProjects(visible, tasks, settings, user);
   renderHeader(projects, settings);
-  await renderTasks(projects);
+  await renderAssigneeSelect(settings);
+  await renderTasks(projects, users, user);
   await renderAdminModal(user);
   await renderMembersModal(user, projects);
+}
+
+async function renderAssigneeSelect(settings) {
+  if (!taskAssigneeInput) return;
+  const previous = taskAssigneeInput.value;
+  taskAssigneeInput.innerHTML = "";
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "Sin asignar";
+  taskAssigneeInput.appendChild(none);
+
+  const targetProjectId = settings.selectedProjectId === DEFAULT_SELECTED_PROJECT
+    ? INBOX_PROJECT_ID
+    : settings.selectedProjectId;
+  const candidates = await assignmentService.listAssigneesForProject(targetProjectId);
+  candidates.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u.id;
+    opt.textContent = u.name;
+    taskAssigneeInput.appendChild(opt);
+  });
+  if (previous && candidates.some(u => u.id === previous)) {
+    taskAssigneeInput.value = previous;
+  } else {
+    taskAssigneeInput.value = "";
+  }
 }
 
 async function renderProfilePicker() {
@@ -409,7 +447,7 @@ function renderHeader(projects, settings) {
   });
 }
 
-async function renderTasks(projects) {
+async function renderTasks(projects, users, currentUser) {
   taskListEl.innerHTML = "";
   const tasks = await tasksService.filteredTasks();
 
@@ -425,6 +463,8 @@ async function renderTasks(projects) {
     taskListEl.appendChild(empty);
     return;
   }
+
+  const userById = (id) => (id ? users.find(u => u.id === id) || null : null);
 
   tasks.forEach(t => {
     const project = projectById(projects, t.projectId);
@@ -490,6 +530,11 @@ async function renderTasks(projects) {
     prTag.className = "tag priority " + t.priority;
     prTag.textContent = priorityLabel(t.priority);
     meta.appendChild(prTag);
+
+    const assigneeSlot = document.createElement("span");
+    assigneeSlot.className = "assignee-slot";
+    renderAssigneeInCard(assigneeSlot, t, project, users, userById, currentUser);
+    meta.appendChild(assigneeSlot);
 
     main.appendChild(meta);
 
@@ -666,4 +711,118 @@ async function renderMembersModal(currentUser, projects) {
     empty.textContent = "Todos los usuarios ya son miembros.";
     body.appendChild(empty);
   }
+}
+
+function renderAssigneeInCard(slot, task, project, users, userById, currentUser) {
+  const wrap = document.createElement("span");
+  wrap.className = "assignee-wrap";
+  wrap.addEventListener("click", (e) => e.stopPropagation());
+
+  const assigned = userById(task.assigneeId);
+  const canAssign = authz.canAssignTask(currentUser, task, project);
+
+  if (assigned) {
+    const avatar = document.createElement("button");
+    avatar.type = "button";
+    avatar.className = "assignee-avatar";
+    avatar.style.background = assigned.avatarColor || "#4f46e5";
+    avatar.title = "Asignado a " + assigned.name;
+    avatar.textContent = initialsOf(assigned.name);
+    avatar.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!canAssign) return;
+      toggleAssigneePopover(task.id);
+    });
+    wrap.appendChild(avatar);
+  } else {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "assignee-chip tag";
+    chip.textContent = "Sin asignar";
+    chip.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!canAssign) return;
+      toggleAssigneePopover(task.id);
+    });
+    wrap.appendChild(chip);
+
+    if (canAssign && currentUser) {
+      const selfBtn = document.createElement("button");
+      selfBtn.type = "button";
+      selfBtn.className = "assignee-chip tag self-assign";
+      selfBtn.textContent = "Asignarmela a mi";
+      selfBtn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const res = await assignmentService.selfAssign(task.id);
+        if (res.ok) {
+          ui.openAssigneePopoverTaskId = null;
+          await render();
+        }
+      });
+      wrap.appendChild(selfBtn);
+    }
+  }
+
+  if (ui.openAssigneePopoverTaskId === task.id && canAssign) {
+    wrap.appendChild(buildAssigneePopover(task, project, users, currentUser));
+  }
+
+  slot.appendChild(wrap);
+}
+
+function buildAssigneePopover(task, project, users, currentUser) {
+  const pop = document.createElement("div");
+  pop.className = "assignee-popover";
+  pop.addEventListener("click", (e) => e.stopPropagation());
+
+  const unassignBtn = document.createElement("button");
+  unassignBtn.type = "button";
+  unassignBtn.className = "assignee-popover-item" + (!task.assigneeId ? " active" : "");
+  unassignBtn.textContent = "Sin asignar";
+  unassignBtn.addEventListener("click", async () => {
+    const res = await assignmentService.assignTask(task.id, null);
+    ui.openAssigneePopoverTaskId = null;
+    if (res.ok) await render();
+    else await render();
+  });
+  pop.appendChild(unassignBtn);
+
+  // Mostrar unicamente los miembros del proyecto como candidatos.
+  const legacy = project && project.ownerId == null && (!project.members || project.members.length === 0);
+  const allowedIds = new Set();
+  if (project && project.ownerId) allowedIds.add(project.ownerId);
+  if (project && Array.isArray(project.members)) project.members.forEach(m => allowedIds.add(m.userId));
+  const candidates = legacy ? users : users.filter(u => allowedIds.has(u.id));
+
+  candidates.forEach(u => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "assignee-popover-item" + (task.assigneeId === u.id ? " active" : "");
+
+    const dot = document.createElement("span");
+    dot.className = "assignee-popover-dot";
+    dot.style.background = u.avatarColor || "#4f46e5";
+    dot.textContent = initialsOf(u.name);
+    item.appendChild(dot);
+
+    const label = document.createElement("span");
+    label.className = "assignee-popover-name";
+    label.textContent = u.name + (currentUser && u.id === currentUser.id ? " (yo)" : "");
+    item.appendChild(label);
+
+    item.addEventListener("click", async () => {
+      const res = await assignmentService.assignTask(task.id, u.id);
+      ui.openAssigneePopoverTaskId = null;
+      if (res.ok) await render();
+      else await render();
+    });
+    pop.appendChild(item);
+  });
+
+  return pop;
+}
+
+function toggleAssigneePopover(taskId) {
+  ui.openAssigneePopoverTaskId = ui.openAssigneePopoverTaskId === taskId ? null : taskId;
+  render();
 }

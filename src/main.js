@@ -4,7 +4,7 @@
 
 import "./style.css";
 import { ensureSchema } from "./infra/local-storage.js";
-import { render, toggleUserMenu, closeUserMenu, closeAdminModal, closeMembersModal } from "./ui/render.js";
+import { render, toggleUserMenu, closeUserMenu, closeAdminModal, closeMembersModal, closeAssigneePopover } from "./ui/render.js";
 import * as projectsService from "./services/projects.service.js";
 import * as tasksService from "./services/tasks.service.js";
 import * as settingsService from "./services/settings.service.js";
@@ -18,6 +18,7 @@ const taskForm = document.getElementById("taskForm");
 const taskTitleInput = document.getElementById("taskTitle");
 const taskDeadlineInput = document.getElementById("taskDeadline");
 const taskPriorityInput = document.getElementById("taskPriority");
+const taskAssigneeInput = document.getElementById("taskAssignee");
 const taskNotesInput = document.getElementById("taskNotes");
 const filtersEl = document.getElementById("filters");
 const clearDoneBtn = document.getElementById("clearDoneBtn");
@@ -105,10 +106,12 @@ taskForm.addEventListener("submit", async (e) => {
     notes: taskNotesInput.value,
     deadline: taskDeadlineInput.value,
     priority: taskPriorityInput.value,
+    assigneeId: taskAssigneeInput.value || null,
   });
   if (!task) return;
   taskForm.reset();
   taskPriorityInput.value = "med";
+  taskAssigneeInput.value = "";
   taskForm.classList.remove("expanded");
   await render();
 });
@@ -138,6 +141,10 @@ userSwitcherBtn.addEventListener("click", (e) => {
 
 document.addEventListener("click", (e) => {
   if (!userSwitcherEl.contains(e.target)) closeUserMenu();
+  if (e.target.closest(".assignee-popover")) return;
+  if (e.target.closest(".assignee-avatar")) return;
+  if (e.target.closest(".assignee-chip")) return;
+  closeAssigneePopover();
 });
 
 adminCloseBtn.addEventListener("click", () => {

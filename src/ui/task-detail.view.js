@@ -7,9 +7,13 @@ import * as tasksService from "../services/tasks.service.js";
 import * as projectsService from "../services/projects.service.js";
 import * as subtasksService from "../services/subtasks.service.js";
 import * as commentsService from "../services/comments.service.js";
+import * as assignmentService from "../services/assignment.service.js";
+import * as identityService from "../services/identity.service.js";
+import * as authz from "../services/authz.service.js";
 import { daysUntil, formatDeadline, priorityLabel } from "../utils.js";
 import { navigate } from "./router.js";
 import { renderCommentsSection } from "./comments-section.view.js";
+import { initialsOf } from "./user-avatar.js";
 
 /**
  * @param {HTMLElement} container  Nodo donde pintar (se vacia primero).
@@ -24,11 +28,15 @@ export async function renderTaskDetail(container, taskId) {
     return;
   }
 
-  const [projects, subtasks] = await Promise.all([
+  const [projects, subtasks, actingUser, candidates] = await Promise.all([
     projectsService.listProjects(),
     subtasksService.listByTaskId(task.id),
+    identityService.currentUser(),
+    assignmentService.listAssigneesForProject(task.projectId),
   ]);
   const project = projects.find(p => p.id === task.projectId) || { name: "-", color: "#888" };
+  const canAssign = authz.canAssignTask(actingUser, task, project);
+  const assignee = task.assigneeId ? candidates.find(u => u.id === task.assigneeId) || null : null;
 
   const root = document.createElement("div");
   root.className = "task-detail";
@@ -103,6 +111,69 @@ export async function renderTaskDetail(container, taskId) {
   meta.appendChild(created);
 
   root.appendChild(meta);
+
+  // Asignado
+  const assigneeLabel = document.createElement("div");
+  assigneeLabel.className = "task-detail-label";
+  assigneeLabel.textContent = "Asignado";
+  root.appendChild(assigneeLabel);
+
+  const assigneeRow = document.createElement("div");
+  assigneeRow.className = "task-detail-assignee";
+
+  const assigneeSelect = document.createElement("select");
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "";
+  noneOpt.textContent = "Sin asignar";
+  assigneeSelect.appendChild(noneOpt);
+  candidates.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u.id;
+    opt.textContent = u.name + (actingUser && u.id === actingUser.id ? " (yo)" : "");
+    if (u.id === task.assigneeId) opt.selected = true;
+    assigneeSelect.appendChild(opt);
+  });
+  assigneeSelect.disabled = !canAssign;
+  assigneeSelect.addEventListener("change", async () => {
+    const value = assigneeSelect.value || null;
+    const res = await assignmentService.assignTask(task.id, value);
+    if (!res.ok && res.reason === "permission") {
+      alert("No tienes permisos para asignar esta tarea.");
+    }
+    await renderTaskDetail(container, task.id);
+  });
+  assigneeRow.appendChild(assigneeSelect);
+
+  if (!task.assigneeId && canAssign && actingUser) {
+    const selfBtn = document.createElement("button");
+    selfBtn.type = "button";
+    selfBtn.className = "btn btn-primary";
+    selfBtn.textContent = "Asignarmela a mi";
+    selfBtn.addEventListener("click", async () => {
+      const res = await assignmentService.selfAssign(task.id);
+      if (!res.ok && res.reason === "permission") {
+        alert("No tienes permisos para asignar esta tarea.");
+      }
+      await renderTaskDetail(container, task.id);
+    });
+    assigneeRow.appendChild(selfBtn);
+  }
+
+  if (assignee) {
+    const chip = document.createElement("span");
+    chip.className = "assignee-chip-view";
+    const dot = document.createElement("span");
+    dot.className = "assignee-popover-dot";
+    dot.style.background = assignee.avatarColor || "#4f46e5";
+    dot.textContent = initialsOf(assignee.name);
+    chip.appendChild(dot);
+    const name = document.createElement("span");
+    name.textContent = assignee.name;
+    chip.appendChild(name);
+    assigneeRow.appendChild(chip);
+  }
+
+  root.appendChild(assigneeRow);
 
   // Notas
   const notesLabel = document.createElement("div");

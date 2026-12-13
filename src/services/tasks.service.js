@@ -24,10 +24,10 @@ export async function getTask(id) {
 /**
  * Crea una tarea asignada al proyecto actualmente seleccionado. Si el filtro
  * de proyecto es "all", la tarea cae en la Bandeja de entrada.
- * @param {{ title: string, notes?: string, deadline?: string, priority?: "low"|"med"|"high" }} input
+ * @param {{ title: string, notes?: string, deadline?: string, priority?: "low"|"med"|"high", assigneeId?: string|null }} input
  * @returns {Promise<import("../domain/types.js").Task | null>} null si el titulo esta vacio.
  */
-export async function addTask({ title, notes, deadline, priority }) {
+export async function addTask({ title, notes, deadline, priority, assigneeId }) {
   const trimmed = (title || "").trim();
   if (!trimmed) return null;
   const settings = await settingsRepo.getSettings();
@@ -43,7 +43,7 @@ export async function addTask({ title, notes, deadline, priority }) {
     projectId,
     done: false,
     createdAt: Date.now(),
-    assigneeId: null,
+    assigneeId: assigneeId || null,
     createdBy: settings.currentUserId ?? null,
   };
   await tasksRepo.insert(task);
