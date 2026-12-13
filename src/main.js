@@ -1,11 +1,15 @@
+// Punto de entrada. Garantiza el esquema v2 en localStorage, cablea los
+// listeners del DOM declarado en index.html, llama a servicios y re-pinta
+// via render(). No toca localStorage directamente.
+
 import "./style.css";
-import { render } from "./render.js";
-import {
-  addProject,
-  addTask,
-  clearDoneTasks,
-  setFilter,
-} from "./state.js";
+import { ensureSchema } from "./infra/local-storage.js";
+import { render } from "./ui/render.js";
+import * as projectsService from "./services/projects.service.js";
+import * as tasksService from "./services/tasks.service.js";
+import * as settingsService from "./services/settings.service.js";
+
+ensureSchema();
 
 const taskForm = document.getElementById("taskForm");
 const taskTitleInput = document.getElementById("taskTitle");
@@ -20,27 +24,32 @@ const clearDoneBtn = document.getElementById("clearDoneBtn");
 
 taskTitleInput.addEventListener("focus", () => taskForm.classList.add("expanded"));
 
-taskForm.addEventListener("submit", (e) => {
+taskForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const ok = addTask({
+  const task = await tasksService.addTask({
     title: taskTitleInput.value,
     notes: taskNotesInput.value,
     deadline: taskDeadlineInput.value,
     priority: taskPriorityInput.value,
   });
-  if (!ok) return;
+  if (!task) return;
   taskForm.reset();
   taskPriorityInput.value = "med";
   taskForm.classList.remove("expanded");
-  render();
+  await render();
 });
 
-addProjectBtn.addEventListener("click", () => {
-  if (addProject(newProjectName.value, newProjectColor.value)) {
+addProjectBtn.addEventListener("click", async () => {
+  const created = await projectsService.addProject({
+    name: newProjectName.value,
+    color: newProjectColor.value,
+  });
+  if (created) {
     newProjectName.value = "";
-    render();
+    await render();
   }
 });
+
 newProjectName.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -48,16 +57,16 @@ newProjectName.addEventListener("keydown", (e) => {
   }
 });
 
-filtersEl.addEventListener("click", (e) => {
+filtersEl.addEventListener("click", async (e) => {
   const btn = e.target.closest(".chip");
   if (!btn) return;
-  setFilter(btn.dataset.filter);
-  render();
+  await settingsService.setFilter(btn.dataset.filter);
+  await render();
 });
 
-clearDoneBtn.addEventListener("click", () => {
-  const n = clearDoneTasks();
-  if (n > 0) render();
+clearDoneBtn.addEventListener("click", async () => {
+  const n = await tasksService.clearDoneTasks();
+  if (n > 0) await render();
 });
 
 render();
